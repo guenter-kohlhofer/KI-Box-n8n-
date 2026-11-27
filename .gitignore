@@ -1,0 +1,6 @@
+node_modules/
+ausgang/*
+!ausgang/fristen/
+ausgang/fristen/*
+!ausgang/fristen/.gitkeep
+.env

@@ -1,0 +1,160 @@
+{
+  "type": "object",
+  "properties": {
+    "lieferant_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lieferant_adresse": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lieferant_uid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "empfaenger_name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "empfaenger_adresse": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "empfaenger_uid": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rechnungsnummer": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rechnungsdatum": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "TT.MM.JJJJ"
+    },
+    "leistungsdatum": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Datum oder Zeitraum der Leistung"
+    },
+    "faellig_am": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "TT.MM.JJJJ"
+    },
+    "positionen": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bezeichnung": {
+            "type": "string"
+          },
+          "menge": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "einzelpreis_netto": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gesamt_netto": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "bezeichnung",
+          "menge",
+          "einzelpreis_netto",
+          "gesamt_netto"
+        ]
+      }
+    },
+    "netto_summe": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "ust_satz": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "in Prozent, z. B. 20"
+    },
+    "ust_betrag": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "brutto_summe": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "iban": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "bezahlt": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "true, wenn auf dem Beleg steht, dass schon bezahlt wurde"
+    }
+  },
+  "required": [
+    "lieferant_name",
+    "lieferant_adresse",
+    "lieferant_uid",
+    "empfaenger_name",
+    "empfaenger_adresse",
+    "empfaenger_uid",
+    "rechnungsnummer",
+    "rechnungsdatum",
+    "leistungsdatum",
+    "faellig_am",
+    "positionen",
+    "netto_summe",
+    "ust_satz",
+    "ust_betrag",
+    "brutto_summe",
+    "iban",
+    "bezahlt"
+  ]
+}

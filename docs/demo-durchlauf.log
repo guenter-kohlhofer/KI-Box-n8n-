@@ -1,0 +1,7 @@
+{"datei":"01_buerobedarf_korrekt.pdf","ampel":"🟢 Grün: alles geprüft, kann freigegeben werden","sekunden_bis_freigabeseite":52,"entscheidung":"Freigeben"}
+{"datei":"02_kaffee_summenfehler.pdf","ampel":"🔴 Rot: so nicht freigeben","sekunden_bis_freigabeseite":41,"entscheidung":"Ablehnen"}
+{"datei":"03_it_service_iban_falsch.pdf","ampel":"🔴 Rot: so nicht freigeben","sekunden_bis_freigabeseite":41,"entscheidung":"Ablehnen"}
+{"datei":"04_papierhandlung_kleinbetrag.pdf","ampel":"🟡 Gelb: bitte die Hinweise ansehen","sekunden_bis_freigabeseite":32,"entscheidung":"Freigeben"}
+{"datei":"05_server_vier_augen.pdf","ampel":"🟡 Gelb: bitte die Hinweise ansehen","sekunden_bis_freigabeseite":52,"entscheidung":"Freigeben"}
+{"datei":"01_buerobedarf_korrekt.pdf","ampel":"🔴 Rot: so nicht freigeben","sekunden_bis_freigabeseite":52,"entscheidung":"Ablehnen"}
+ALLES_FERTIG
