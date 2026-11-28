@@ -67,6 +67,8 @@ Das kleine Modell (3 Milliarden Parameter) liest gut, aber nicht fehlerfrei. Zwe
 
 ![Freigabe-Seite des Kassenbelegs: Lesefehler der KI erkannt, Werte vom Code neu berechnet](docs/screenshots/freigabe_04.png)
 
+Und ein Test mit einer echten Rechnung (eine Brille, Privatkunden-Rechnung mit Messwerten mitten in der Positionstabelle, nicht im Repository): Das 3B-Modell hat die Gläser-Position übersehen und die Pupillendistanz als Preise gelesen. Die Prüfung hat gewarnt, weil die Positionen weder Netto noch Brutto ergaben. Das größere **Ministral 3 8B** hat dieselbe Rechnung richtig gelesen (alle Preise, „per PayPal bezahlt“ erkannt, grüne Ampel), braucht ohne Grafikkarte aber etwa dreimal so lang.
+
 Genau dafür ist die Arbeitsteilung da: **Die KI darf sich irren, der Code fängt es auf, der Mensch sieht es.**
 
 ## Warum die KI hier nicht rechnen darf
@@ -115,7 +117,7 @@ Beim ersten Start lädt Docker n8n, Ollama und das Sprachmodell (zusammen rund 5
 4. Nach etwa einer Minute erscheint die Freigabe-Seite. Freigeben oder ablehnen.
 5. Ergebnis im Ordner `ausgang/`: `vorerfassung.csv` (öffnet sich direkt in Excel) und `fristen/*.ics` (Doppelklick legt den Termin im Kalender an).
 
-Modell, Ollama-Adresse und die Vier-Augen-Grenze stehen im Knoten **Einstellungen**. Ein anderes Modell: `KI_MODELL=qwen3:4b docker compose up -d` und den Namen im Knoten anpassen.
+Modell, Ollama-Adresse und die Vier-Augen-Grenze stehen im Knoten **Einstellungen**. **Empfehlung bei 16 GB RAM oder mehr:** das genauere 8B-Modell. `KI_MODELL=ministral-3:8b docker compose up -d` lädt es (ca. 6 GB), danach im Knoten **Einstellungen** `ministral-3:8b` eintragen.
 
 Unter Linux muss der Ordner `ausgang/` für den Benutzer im Container (UID 1000) beschreibbar sein: `sudo chown -R 1000:1000 ausgang`.
 
