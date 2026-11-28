@@ -181,7 +181,7 @@ const knoten = [
         conditions: [
           {
             id: id(),
-            leftValue: "={{ !!$('Protokollieren').item.json.ics_datei }}",
+            leftValue: "={{ !!$('Protokollieren').first().json.ics_datei }}",
             rightValue: '',
             operator: { type: 'boolean', operation: 'true', singleValue: true },
           },
@@ -199,7 +199,7 @@ const knoten = [
   {
     parameters: {
       operation: 'write',
-      fileName: "=/daten/ausgang/fristen/{{ $('Protokollieren').item.json.ics_datei }}",
+      fileName: "=/daten/ausgang/fristen/{{ $('Protokollieren').first().json.ics_datei }}",
       dataPropertyName: 'ics',
       options: {},
     },
@@ -212,8 +212,8 @@ const knoten = [
   {
     parameters: {
       operation: 'completion',
-      completionTitle: "={{ $('Protokollieren').item.json.entscheidung === 'Freigeben' ? 'Freigegeben' : 'Abgelehnt' }}",
-      completionMessage: "={{ $('Protokollieren').item.json.meldung }}",
+      completionTitle: "={{ $('Protokollieren').first().json.entscheidung === 'Freigeben' ? 'Freigegeben' : 'Abgelehnt' }}",
+      completionMessage: "={{ $('Protokollieren').first().json.meldung }}",
       options: { customCss: FORM_CSS },
     },
     id: id(),

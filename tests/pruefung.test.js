@@ -191,3 +191,14 @@ test('Kassenbeleg: Netto und Steuer werden aus dem Bruttobetrag herausgerechnet'
   assert.ok(!falsch.befunde.some((b) => b.code === 'SUMME'));
   assert.equal(falsch.ampel, 'gelb');
 });
+
+test('Positionen mit Bruttopreisen (Privatkunden-Rechnung) sind kein Fehler', () => {
+  const r = { ...korrekt(), positionen: [
+    { bezeichnung: 'Fassung', menge: 1, einzelpreis_netto: 184.95, gesamt_netto: 184.95 },
+    { bezeichnung: 'Gläser', menge: 1, einzelpreis_netto: 276.33, gesamt_netto: 276.33 },
+  ] };
+  const e = pruefeRechnung(r, { heute: HEUTE });
+  assert.ok(!codes(e).includes('POSITIONEN'), JSON.stringify(e.befunde));
+  const fehlt = pruefeRechnung({ ...r, positionen: r.positionen.slice(0, 1) }, { heute: HEUTE });
+  assert.ok(codes(fehlt).includes('POSITIONEN'));
+});

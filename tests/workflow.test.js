@@ -56,3 +56,9 @@ test('keine Cloud-KI: die KI-Anfrage geht an Ollama im eigenen Netz', () => {
   const url = einstellungen.parameters.assignments.assignments.find((a) => a.name === 'ollama_url').value;
   assert.equal(url, 'http://ollama:11434');
 });
+
+test('Abschlussseite nutzt keine .item-Verweise (n8n kann sie beim Anzeigen nicht auflösen)', () => {
+  const fertig = wf.nodes.find((n) => n.name === 'Fertig');
+  const text = JSON.stringify(fertig.parameters);
+  assert.ok(!text.includes('.item.'), 'Im Knoten "Fertig" .first() statt .item verwenden');
+});

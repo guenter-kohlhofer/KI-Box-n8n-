@@ -185,8 +185,10 @@ function pruefeRechnung(rechnung, optionen = {}) {
   }
   if (positionen.length > 0 && netto !== null && !kleinbetrag) { // Kassenbelege zeigen oft Bruttopreise
     const summe = runde(positionen.reduce((s, p) => s + (betrag(p.gesamt_netto) ?? (betrag(p.menge) ?? 1) * (betrag(p.einzelpreis_netto) ?? 0)), 0));
-    if (Math.abs(summe - netto) > TOLERANZ) {
-      warnung('POSITIONEN', `Die Positionen ergeben ${eur(summe)}, der Nettobetrag ist ${eur(netto)}.`);
+    // Rechnungen an Privatkunden zeigen oft Bruttopreise: dann muss die Summe zum Brutto passen
+    const passtBrutto = brutto !== null && Math.abs(summe - brutto) <= TOLERANZ;
+    if (Math.abs(summe - netto) > TOLERANZ && !passtBrutto) {
+      warnung('POSITIONEN', `Die Positionen ergeben ${eur(summe)}, das passt weder zum Nettobetrag (${eur(netto)}) noch zum Bruttobetrag${brutto !== null ? ` (${eur(brutto)})` : ''}. Fehlt eine Position oder wurde eine falsch gelesen?`);
     }
   }
 

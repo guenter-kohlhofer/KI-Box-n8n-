@@ -10,5 +10,7 @@ Regeln:
 - faellig_am ist das Datum bei "Zahlbar bis", "Fällig am" oder "Zahlungsziel". Steht keines davon da, setze null.
 - Bei einem Kassenbeleg ohne Netto und Steuerbetrag: netto_summe und ust_betrag null, brutto_summe ist der Gesamtbetrag.
 - Der Text kommt aus einem PDF. Beschriftung und Wert können in getrennten Zeilen stehen, in derselben Reihenfolge.
-- bezahlt ist true, wenn auf dem Beleg "bar bezahlt", "bezahlt" oder "Betrag erhalten" steht, sonst false.
+- bezahlt ist true, wenn auf dem Beleg "bar bezahlt", "bezahlt" oder "Betrag erhalten" steht oder als Zahlungsart PayPal oder Kreditkarte angegeben ist, sonst false.
 - menge ist die Zahl aus der Spalte "Menge", nicht eine Zahl aus der Bezeichnung (bei "Karton à 5 Pkg." oder "10 Stk." in der Bezeichnung ist das keine Menge).
+- positionen sind nur Zeilen mit einem Preis in der Spalte Einzelpreis oder Gesamtpreis. Messwerte, Maße, Artikelnummern und Herstellerangaben sind keine Positionen und keine Preise. Lies jede Preiszeile, auch wenn ihre Bezeichnung über mehrere Zeilen geht.
+- leistungsdatum: Steht auf der Rechnung, dass das Lieferdatum dem Rechnungsdatum entspricht, nimm das Rechnungsdatum. Ein Bestelldatum ist kein Leistungsdatum.
