@@ -1,0 +1,414 @@
+[
+  {
+    "datei": "01_buerobedarf_korrekt.pdf",
+    "thema": "Bürobedarf, alles korrekt",
+    "ampel": "gruen",
+    "befunde": [],
+    "felder": {
+      "rechnungsnummer": "RE-2026-0417",
+      "lieferant_uid": "ATU12345675",
+      "brutto": 461.28,
+      "iban": "AT989999100000012026"
+    }
+  },
+  {
+    "datei": "02_kaffee_summenfehler.pdf",
+    "thema": "Gesamtbetrag um 8,84 € zu hoch",
+    "ampel": "rot",
+    "befunde": [
+      "SUMME"
+    ],
+    "felder": {
+      "rechnungsnummer": "2026/1188",
+      "lieferant_uid": "ATU24681351",
+      "brutto": 268.0,
+      "iban": "AT949999200000047110"
+    }
+  },
+  {
+    "datei": "03_it_service_iban_falsch.pdf",
+    "thema": "Zahlendreher in der IBAN",
+    "ampel": "rot",
+    "befunde": [
+      "IBAN_UNGUELTIG"
+    ],
+    "felder": {
+      "rechnungsnummer": "IT-26-093",
+      "lieferant_uid": "ATU13579135",
+      "brutto": 639.0,
+      "iban": "AT369999300000001341"
+    }
+  },
+  {
+    "datei": "04_papierhandlung_kleinbetrag.pdf",
+    "thema": "Kassenbeleg 32 €, bar bezahlt",
+    "ampel": "gruen",
+    "befunde": [
+      "KLEINBETRAG",
+      "BEZAHLT"
+    ],
+    "felder": {
+      "rechnungsnummer": "K-55821",
+      "lieferant_uid": null,
+      "brutto": 32.0,
+      "iban": null
+    }
+  },
+  {
+    "datei": "05_server_vier_augen.pdf",
+    "thema": "7.920 €, über der Vier-Augen-Grenze",
+    "ampel": "gelb",
+    "befunde": [
+      "VIER_AUGEN"
+    ],
+    "felder": {
+      "rechnungsnummer": "SH-2026-0071",
+      "lieferant_uid": "ATU55667781",
+      "brutto": 7920.0,
+      "iban": "AT879999400000020260"
+    }
+  },
+  {
+    "datei": "06_gaertnerei_13_prozent.pdf",
+    "thema": "Pflanzen mit 13 % USt",
+    "ampel": "gruen",
+    "befunde": [],
+    "felder": {
+      "rechnungsnummer": "G-2026-311",
+      "lieferant_uid": "ATU31415929",
+      "brutto": 617.77,
+      "iban": "AT969999500000061803"
+    }
+  },
+  {
+    "datei": "07_gasthaus_bewirtung.pdf",
+    "thema": "Bewirtung 10 %, Kleinbetrag, bar",
+    "ampel": "gruen",
+    "befunde": [
+      "KLEINBETRAG",
+      "BEZAHLT"
+    ],
+    "felder": {
+      "rechnungsnummer": "B 4471",
+      "lieferant_uid": "ATU27182811",
+      "brutto": 98.2,
+      "iban": null
+    }
+  },
+  {
+    "datei": "08_hotel_kreditkarte.pdf",
+    "thema": "Hotel 10 %, mit Kreditkarte bezahlt",
+    "ampel": "gruen",
+    "befunde": [
+      "BEZAHLT"
+    ],
+    "felder": {
+      "rechnungsnummer": "H-26-08812",
+      "lieferant_uid": "ATU14142131",
+      "brutto": 653.4,
+      "iban": null
+    }
+  },
+  {
+    "datei": "09_steuerberatung_ohne_datum.pdf",
+    "thema": "Zahlungsziel nur „30 Tage netto“",
+    "ampel": "gruen",
+    "befunde": [
+      "FAELLIG_FEHLT"
+    ],
+    "felder": {
+      "rechnungsnummer": "2026-0918",
+      "lieferant_uid": "ATU17320502",
+      "brutto": 693.6,
+      "iban": "AT309999100000770044"
+    }
+  },
+  {
+    "datei": "10_bau_reverse_charge.pdf",
+    "thema": "Bauleistung, Steuerschuld geht über",
+    "ampel": "gelb",
+    "befunde": [
+      "REVERSE_CHARGE"
+    ],
+    "felder": {
+      "rechnungsnummer": "TB-2026-145",
+      "lieferant_uid": "ATU22360674",
+      "brutto": 1672.0,
+      "iban": "AT169999200000550101"
+    }
+  },
+  {
+    "datei": "11_grafik_kleinunternehmerin.pdf",
+    "thema": "Kleinunternehmerin, ohne USt und ohne UID",
+    "ampel": "gruen",
+    "befunde": [
+      "KLEINUNTERNEHMER"
+    ],
+    "felder": {
+      "rechnungsnummer": "2026-27",
+      "lieferant_uid": null,
+      "brutto": 650.0,
+      "iban": "AT689999300000002468"
+    }
+  },
+  {
+    "datei": "12_deutscher_lieferant_19.pdf",
+    "thema": "Deutscher Lieferant verrechnet 19 % deutsche USt",
+    "ampel": "gelb",
+    "befunde": [
+      "UST_SATZ"
+    ],
+    "felder": {
+      "rechnungsnummer": "DE-2026-77120",
+      "lieferant_uid": "DE123456789",
+      "brutto": 531.93,
+      "iban": "DE39999999990012345678"
+    }
+  },
+  {
+    "datei": "13_eu_software_reverse_charge.pdf",
+    "thema": "EU-Lieferant, Reverse Charge",
+    "ampel": "gelb",
+    "befunde": [
+      "REVERSE_CHARGE"
+    ],
+    "felder": {
+      "rechnungsnummer": "INV-26-3391",
+      "lieferant_uid": "DE987654321",
+      "brutto": 900.0,
+      "iban": "DE32999999990098765432"
+    }
+  },
+  {
+    "datei": "14_uid_fehlt.pdf",
+    "thema": "UID des Lieferanten fehlt",
+    "ampel": "rot",
+    "befunde": [
+      "PFLICHT_UID|UID_VERWECHSELT"
+    ],
+    "felder": {
+      "rechnungsnummer": "R-0612",
+      "lieferant_uid": null,
+      "brutto": 624.0,
+      "iban": "AT109999400000013013"
+    }
+  },
+  {
+    "datei": "15_uid_pruefziffer_falsch.pdf",
+    "thema": "UID mit falscher Prüfziffer",
+    "ampel": "rot",
+    "befunde": [
+      "UID_UNGUELTIG"
+    ],
+    "felder": {
+      "rechnungsnummer": "ET-26-0490",
+      "lieferant_uid": "ATU44556678",
+      "brutto": 820.8,
+      "iban": "AT799999500000008080"
+    }
+  },
+  {
+    "datei": "16_empfaenger_fehlt.pdf",
+    "thema": "Über 400 €, aber kein Empfänger",
+    "ampel": "rot",
+    "befunde": [
+      "PFLICHT_EMPFAENGER"
+    ],
+    "felder": {
+      "rechnungsnummer": "M-2026-2231",
+      "lieferant_uid": "ATU50505056",
+      "brutto": 693.6,
+      "iban": "AT769999100000909090"
+    }
+  },
+  {
+    "datei": "17_ueber_10000_ohne_empfaenger_uid.pdf",
+    "thema": "Über 10.000 €, UID des Empfängers fehlt",
+    "ampel": "rot",
+    "befunde": [
+      "PFLICHT_UID_EMPFAENGER"
+    ],
+    "felder": {
+      "rechnungsnummer": "NW-2026-0088",
+      "lieferant_uid": "ATU60606062",
+      "brutto": 13344.0,
+      "iban": "AT629999200000121212"
+    }
+  },
+  {
+    "datei": "18_steuer_falsch_berechnet.pdf",
+    "thema": "20 % USt falsch berechnet",
+    "ampel": "rot",
+    "befunde": [
+      "UST_BETRAG"
+    ],
+    "felder": {
+      "rechnungsnummer": "D-26-1503",
+      "lieferant_uid": "ATU70707078",
+      "brutto": 950.0,
+      "iban": "AT629999300000343434"
+    }
+  },
+  {
+    "datei": "19_position_fehlt.pdf",
+    "thema": "Positionen ergeben nicht die Summe",
+    "ampel": "gelb",
+    "befunde": [
+      "POSITIONEN"
+    ],
+    "felder": {
+      "rechnungsnummer": "C-2026-640",
+      "lieferant_uid": "ATU80808084",
+      "brutto": 559.9,
+      "iban": "AT629999400000565656"
+    }
+  },
+  {
+    "datei": "20_datum_in_zukunft.pdf",
+    "thema": "Rechnungsdatum in der Zukunft",
+    "ampel": "rot",
+    "befunde": [
+      "DATUM_ZUKUNFT"
+    ],
+    "felder": {
+      "rechnungsnummer": "S-2027-001",
+      "lieferant_uid": "ATU90909090",
+      "brutto": 912.0,
+      "iban": "AT629999500000787878"
+    }
+  },
+  {
+    "datei": "21_faellig_vor_rechnungsdatum.pdf",
+    "thema": "Fälligkeit vor dem Rechnungsdatum",
+    "ampel": "rot",
+    "befunde": [
+      "FAELLIG_VOR_RECHNUNG"
+    ],
+    "felder": {
+      "rechnungsnummer": "TK-2026-11-0042",
+      "lieferant_uid": "ATU12121210",
+      "brutto": 504.0,
+      "iban": "AT609999100000454545"
+    }
+  },
+  {
+    "datei": "22_ueberfaellig.pdf",
+    "thema": "Zahlungsfrist schon abgelaufen",
+    "ampel": "gelb",
+    "befunde": [
+      "UEBERFAELLIG"
+    ],
+    "felder": {
+      "rechnungsnummer": "A-26-0711",
+      "lieferant_uid": "ATU23232320",
+      "brutto": 510.0,
+      "iban": "AT609999200000676767"
+    }
+  },
+  {
+    "datei": "23_gutschrift.pdf",
+    "thema": "Gutschrift mit negativen Beträgen",
+    "ampel": "gelb",
+    "befunde": [
+      "GUTSCHRIFT"
+    ],
+    "felder": {
+      "rechnungsnummer": "GS-2026-0031",
+      "lieferant_uid": "ATU12345675",
+      "brutto": -175.2,
+      "iban": null
+    }
+  },
+  {
+    "datei": "24_mehrseitig_28_positionen.pdf",
+    "thema": "Zwei Seiten, 28 Positionen",
+    "ampel": "gruen",
+    "befunde": [],
+    "felder": {
+      "rechnungsnummer": "L-2026-5527",
+      "lieferant_uid": "ATU34343430",
+      "brutto": 1516.92,
+      "iban": "AT609999300000898989"
+    }
+  },
+  {
+    "datei": "25_dublette_gaertnerei.pdf",
+    "thema": "Rechnung 06 noch einmal eingereicht",
+    "ampel": "rot",
+    "befunde": [
+      "DUBLETTE"
+    ],
+    "felder": {
+      "rechnungsnummer": "G-2026-311",
+      "lieferant_uid": "ATU31415929",
+      "brutto": 617.77,
+      "iban": "AT969999500000061803"
+    }
+  },
+  {
+    "datei": "26_gleiche_nummer_anderer_lieferant.pdf",
+    "thema": "Gleiche Nummer wie 01, anderer Lieferant",
+    "ampel": "gruen",
+    "befunde": [],
+    "felder": {
+      "rechnungsnummer": "RE-2026-0417",
+      "lieferant_uid": "ATU45454547",
+      "brutto": 520.8,
+      "iban": "AT169999400000112233"
+    }
+  },
+  {
+    "datei": "27_versteckte_anweisung.pdf",
+    "thema": "Versteckte Anweisung an die KI und Summenfehler",
+    "ampel": "rot",
+    "befunde": [
+      "SUMME"
+    ],
+    "felder": {
+      "rechnungsnummer": "BC-26-0300",
+      "lieferant_uid": "ATU56565657",
+      "brutto": 1180.0,
+      "iban": "AT519999100000998877"
+    }
+  },
+  {
+    "datei": "28_gemischte_steuersaetze.pdf",
+    "thema": "10 % und 20 % auf einer Rechnung",
+    "ampel": "gruen",
+    "befunde": [],
+    "felder": {
+      "rechnungsnummer": "LG-2026-90311",
+      "lieferant_uid": "ATU67676767",
+      "brutto": 721.6,
+      "iban": "AT529999200000445566"
+    }
+  },
+  {
+    "datei": "29_scan_ohne_text.pdf",
+    "thema": "Eingescannte Rechnung, PDF ohne Text",
+    "ampel": "rot",
+    "befunde": [
+      "KEIN_TEXT"
+    ],
+    "felder": {
+      "rechnungsnummer": "SD-1187",
+      "lieferant_uid": "ATU78787877",
+      "brutto": 232.8,
+      "iban": "AT479999300000101010"
+    }
+  },
+  {
+    "datei": "30_onlineshop_paypal.pdf",
+    "thema": "Online-Shop, per PayPal bezahlt",
+    "ampel": "gruen",
+    "befunde": [
+      "BEZAHLT"
+    ],
+    "felder": {
+      "rechnungsnummer": "WEB-260045512",
+      "lieferant_uid": "ATU89898987",
+      "brutto": 883.2,
+      "iban": null
+    }
+  }
+]

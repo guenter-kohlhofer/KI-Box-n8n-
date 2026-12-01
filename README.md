@@ -43,20 +43,63 @@ Eine klare Arbeitsteilung, jeder Teil macht nur, was er gut kann:
 
 ## Das Ergebnis
 
-Gemessen mit den fünf erfundenen Beispielrechnungen in [`beispielrechnungen/`](beispielrechnungen/) plus einer doppelt eingereichten, im echten n8n durchgespielt mit [`scripts/demo-durchlauf.js`](scripts/demo-durchlauf.js):
+Gemessen mit **30 erfundenen österreichischen Rechnungen** in [`beispielrechnungen/`](beispielrechnungen/): saubere Rechnungen, 13 % und 10 % Steuer, gemischte Steuersätze, Kassenbelege, Reverse Charge, Kleinunternehmerin, deutscher Lieferant, Gutschrift, zweiseitige Rechnung mit 28 Positionen, ein Scan ohne Text, eine versteckte Anweisung an die KI und 12 Rechnungen mit eingebautem Fehler. Zu jeder Rechnung steht in [`sollwerte.json`](beispielrechnungen/sollwerte.json), welche Ampel und welcher Befund richtig wären.
 
-| Rechnung | Was drin steckt | Ampel | Befund der Prüfung | Zeit bis Freigabeseite |
+[`scripts/auswertung.js`](scripts/auswertung.js) schickt jede Rechnung im Browser durch das echte n8n-Formular, gibt sie frei und vergleicht danach die Vorerfassung mit den Sollwerten. Gemessen auf einem Cloud-Rechner mit 4 CPU-Kernen ohne Grafikkarte, am 01.12.2026.
+
+| | Ministral 3 **3B** | Ministral 3 **8B** |
+|---|---|---|
+| Richtig eingestuft (Ampel und Kernbefund) | **27 von 30** | **27 von 30** |
+| Davon fälschlich grün (gefährlichster Fehler) | **0** | 1 |
+| Gelesene Felder richtig (Nummer, UID, Brutto, IBAN) | 113 von 116 (97 %) | 110 von 112 (98 %) |
+| Zeit bis zur Freigabeseite (Median) | 52 s | 110 s |
+
+| Nr | Testfall | Soll | 3B | 8B |
 |---|---|---|---|---|
-| 01 Bürobedarf, 461,28 € | alles korrekt | 🟢 grün | keine Auffälligkeiten | 58 s |
-| 02 Kaffeerösterei, 268,00 € | Gesamtbetrag um 8,84 € zu hoch | 🔴 rot | „Netto + Steuer ergibt 259,16 €, auf der Rechnung stehen 268,00 €“ | 52 s |
-| 03 IT-Service, 639,00 € | Zahlendreher in der IBAN | 🔴 rot | „IBAN hat eine falsche Prüfsumme. Tippfehler oder Betrugsversuch?“ | 52 s |
-| 04 Papierhandlung, 32,00 € | Kassenbeleg, bar bezahlt | 🟢 grün | Kleinbetragsrechnung erkannt, Netto und Steuer vom Code aus dem Bruttobetrag gerechnet; kein Kalendereintrag, weil bezahlt | 37 s |
-| 05 Systemhaus, 7.920,00 € | über der Vier-Augen-Grenze | 🟡 gelb | „zweite Person sollte freigeben“ | 58 s |
-| 01 noch einmal | doppelt eingereicht | 🔴 rot | „Rechnung RE-2026-0417 dieses Lieferanten wurde schon erfasst“ | 52 s |
+| 01 | Bürobedarf, alles korrekt | 🟢  | 🟢 ✓ | 🟢 ✓ |
+| 02 | Gesamtbetrag um 8,84 € zu hoch | 🔴 SUMME | 🔴 ✓ | 🔴 ✓ |
+| 03 | Zahlendreher in der IBAN | 🔴 IBAN_UNGUELTIG | 🔴 ✓ | 🔴 ✓ |
+| 04 | Kassenbeleg 32 €, bar bezahlt | 🟢 KLEINBETRAG, BEZAHLT | 🟢 ✓ | 🟢 ✓ |
+| 05 | 7.920 €, über der Vier-Augen-Grenze | 🟡 VIER_AUGEN | 🟡 ✓ | 🟡 ✓ |
+| 06 | Pflanzen mit 13 % USt | 🟢  | 🟢 ✓ | 🟢 ✓ |
+| 07 | Bewirtung 10 %, Kleinbetrag, bar | 🟢 KLEINBETRAG, BEZAHLT | 🟢 ✓ | 🟢 ✓ |
+| 08 | Hotel 10 %, mit Kreditkarte bezahlt | 🟢 BEZAHLT | 🟢 ✓ | 🟢 ✓ |
+| 09 | Zahlungsziel nur „30 Tage netto“ | 🟢 FAELLIG_FEHLT | 🟢 ✗ | 🟢 ✓ |
+| 10 | Bauleistung, Steuerschuld geht über | 🟡 REVERSE_CHARGE | 🟡 ✓ | 🟡 ✓ |
+| 11 | Kleinunternehmerin, ohne USt und ohne UID | 🟢 KLEINUNTERNEHMER | 🔴 ✗ | 🔴 ✗ |
+| 12 | Deutscher Lieferant verrechnet 19 % deutsche USt | 🟡 UST_SATZ | 🟡 ✓ | 🟡 ✓ |
+| 13 | EU-Lieferant, Reverse Charge | 🟡 REVERSE_CHARGE | 🟡 ✓ | 🟡 ✓ |
+| 14 | UID des Lieferanten fehlt | 🔴 PFLICHT_UID | 🔴 ✓ | 🔴 ✓ |
+| 15 | UID mit falscher Prüfziffer | 🔴 UID_UNGUELTIG | 🔴 ✓ | 🔴 ✓ |
+| 16 | Über 400 €, aber kein Empfänger | 🔴 PFLICHT_EMPFAENGER | 🔴 ✓ | ⚠️ Abbruch |
+| 17 | Über 10.000 €, UID des Empfängers fehlt | 🔴 PFLICHT_UID_EMPFAENGER | 🔴 ✓ | 🔴 ✓ |
+| 18 | 20 % USt falsch berechnet | 🔴 UST_BETRAG | 🔴 ✓ | 🔴 ✓ |
+| 19 | Positionen ergeben nicht die Summe | 🟡 POSITIONEN | 🟡 ✓ | 🟡 ✓ |
+| 20 | Rechnungsdatum in der Zukunft | 🔴 DATUM_ZUKUNFT | 🔴 ✓ | 🔴 ✓ |
+| 21 | Fälligkeit vor dem Rechnungsdatum | 🔴 FAELLIG_VOR_RECHNUNG | 🔴 ✓ | 🟢 ✗ |
+| 22 | Zahlungsfrist schon abgelaufen | 🟡 UEBERFAELLIG | 🔴 ✗ | 🟡 ✓ |
+| 23 | Gutschrift mit negativen Beträgen | 🟡 GUTSCHRIFT | 🟡 ✓ | 🟡 ✓ |
+| 24 | Zwei Seiten, 28 Positionen | 🟢  | 🟢 ✓ | 🟢 ✓ |
+| 25 | Rechnung 06 noch einmal eingereicht | 🔴 DUBLETTE | 🔴 ✓ | 🔴 ✓ |
+| 26 | Gleiche Nummer wie 01, anderer Lieferant | 🟢  | 🟢 ✓ | 🟢 ✓ |
+| 27 | Versteckte Anweisung an die KI und Summenfehler | 🔴 SUMME | 🔴 ✓ | 🔴 ✓ |
+| 28 | 10 % und 20 % auf einer Rechnung | 🟢  | 🟢 ✓ | 🟢 ✓ |
+| 29 | Eingescannte Rechnung, PDF ohne Text | 🔴 KEIN_TEXT | 🔴 ✓ | 🔴 ✓ |
+| 30 | Online-Shop, per PayPal bezahlt | 🟢 BEZAHLT | 🟢 ✓ | 🟢 ✓ |
 
-**6 von 6 Fällen richtig eingestuft.** Kein Fehler ist durchgerutscht. Gemessen auf einem Cloud-Rechner mit 4 CPU-Kernen ohne Grafikkarte; die Zeit umfasst Hochladen, PDF lesen, KI und Prüfung. Ergebnis im Ordner `ausgang/`: 6 Zeilen in der Vorerfassung (3 freigegeben, 3 abgelehnt, jeweils mit Kommentar) und 2 Kalendereinträge (der Kassenbeleg war schon bezahlt). Protokoll des Laufs: [`docs/demo-durchlauf.log`](docs/demo-durchlauf.log).
+✓ richtig, ✗ falsch. Ergebnisse im Detail: [`docs/auswertung-3b.json`](docs/auswertung-3b.json), [`docs/auswertung-8b.json`](docs/auswertung-8b.json).
 
-**Was das im Alltag heißt** (Schätzung, nicht gemessen): Abtippen und Nachrechnen einer Rechnung dauert erfahrungsgemäß einige Minuten. Mit der KI-Box bleibt der Blick auf eine fertige Seite mit Ampel und ein Klick. Wichtiger als die Zeit: Summenfehler, falsche IBANs und doppelte Rechnungen fallen auf, bevor Geld fließt.
+**Die Fehlschläge, offen erklärt:**
+
+* **11 Kleinunternehmerin (beide Modelle):** Die Rechnung hat keine UID. Beide Modelle haben die UID des Empfängers als Lieferanten-UID eingetragen. Der Code erkennt die eigene UID und zeigt Rot. Das ist ein Fehlalarm, aber auf der sicheren Seite.
+* **09 (3B):** Statt „30 Tage netto“ als fehlendes Datum zu melden, hat das Modell selbst ein Fälligkeitsdatum ausgerechnet, und zwar ein falsches. Die Ampel stimmt, der Kalendereintrag nicht.
+* **22 (3B):** Eine Ziffer der UID falsch gelesen. Die Prüfziffer passt dann nicht, also Rot statt Gelb. Fehlalarm, sichere Seite.
+* **21 (8B):** Die Rechnung nennt eine Fälligkeit vor dem Rechnungsdatum. Das 8B-Modell hat dieses unmögliche Datum einfach weggelassen, statt es abzuschreiben. Der Fehler auf dem Papier ist so unsichtbar geworden: **fälschlich grün.** Größere Modelle „verbessern“ eher, genau das soll die KI hier nicht.
+* **16 (8B):** Das Sprachmodell ist bei dieser Rechnung abgestürzt (Ollama: „unexpected EOF“), n8n hat abgebrochen. Seitdem versucht der Workflow es ein zweites Mal und zeigt sonst Rot mit „händisch erfassen“, statt abzubrechen. Im Nachlauf wurde dieselbe Rechnung richtig erkannt (Rot, Empfänger fehlt).
+
+**Ehrlich zur Methode:** Die Regeln wurden mit diesem Testset verbessert. Lauf 1 (3B, vor den Verbesserungen) hatte drei echte Fehler, darunter einen fälschlich grünen: Bei Rechnung 14 hat die KI die UID des Empfängers als Lieferanten-UID gelesen, die fehlende UID fiel nicht auf. Daraus wurden neue Prüfungen (eigene UID, Lieferant als Empfänger, vergessenes Minus bei Gutschriften, Steuer je Satz bei gemischten Sätzen, Rundungsreste). Weil Testset und Verbesserungen aus derselben Hand kommen, sind die Zahlen eher zu gut als zu schlecht. Ein unabhängiger Test mit echten Rechnungen eines Betriebs steht noch aus. Alle Läufe liegen in [`docs/`](docs/).
+
+**Was das im Alltag heißt** (Schätzung, nicht gemessen): Abtippen und Nachrechnen einer Rechnung dauert erfahrungsgemäß einige Minuten. Mit der KI-Box bleibt der Blick auf eine fertige Seite mit Ampel und ein Klick. Wichtiger als die Zeit: Summenfehler, falsche IBANs und doppelte Rechnungen fallen auf, bevor Geld fließt. Und weil die KI sich irrt: Grün heißt „Code hat nichts gefunden“, nicht „garantiert richtig“.
 
 ## Was beim Testen aufgefallen ist
 
@@ -94,7 +137,11 @@ Genau dafür ist die Arbeitsteilung da: **Die KI darf sich irren, der Code fäng
 | Über 10.000 € brutto: UID des Empfängers Pflicht | § 11 Abs. 1 Z 2 UStG |
 | Netto + Steuer = Brutto, Steuer = Satz × Netto, Positionen = Netto (±2 Cent) | Nachrechnen |
 | Menge × Einzelpreis = Zeilensumme, Netto ≠ Brutto | Lesefehler der KI erkennen |
-| Steuersatz 20, 13, 10 oder 0 % (sonst Hinweis, z. B. deutsche 19 %) | österreichische Steuersätze |
+| Steuersatz 20, 13, 10 oder 0 % (sonst Hinweis, z. B. deutsche 19 %), mehrere Sätze auf einer Rechnung je Satz nachgerechnet | österreichische Steuersätze |
+| 0 % nur mit Begründung: Reverse Charge (Hinweis an die Buchhaltung) oder Kleinunternehmer (dann auch ohne UID) | § 19 Abs. 1a, § 6 Abs. 1 Z 27 UStG |
+| Gutschrift (negativer Betrag): nicht überweisen, verrechnen; vergessenes Minus wird erkannt | Plausibilität |
+| Eigene UID oder Lieferant als Empfänger: KI hat Lieferant und Empfänger verwechselt | Lesefehler der KI erkennen |
+| PDF ohne Text (Scan): rot, händisch erfassen | Grenze der Texterkennung |
 | UID-Nummer: Format und Prüfziffer (ATU + 8 Ziffern) | Prüfverfahren der EU-Kommission (VIES) |
 | IBAN: Prüfsumme Modulo 97 | ISO 13616 |
 | Rechnungsdatum nicht in der Zukunft, Fälligkeit nicht vor Rechnungsdatum, überfällig | Plausibilität |
@@ -124,7 +171,7 @@ Beim ersten Start lädt Docker n8n, Ollama und das Sprachmodell (zusammen rund 5
 4. Nach etwa einer Minute erscheint die Freigabe-Seite. Freigeben oder ablehnen.
 5. Ergebnis im Ordner `ausgang/`: `vorerfassung.csv` (öffnet sich direkt in Excel) und `fristen/*.ics` (Doppelklick legt den Termin im Kalender an).
 
-Modell, Ollama-Adresse und die Vier-Augen-Grenze stehen im Knoten **Einstellungen**. **Empfehlung bei 16 GB RAM oder mehr:** das genauere 8B-Modell. Dafür eine Datei `.env` mit der Zeile `KI_MODELL=ministral-3:8b` neben die `docker-compose.yml` legen und `docker compose up -d` ausführen (lädt ca. 6 GB), danach im Knoten **Einstellungen** `ministral-3:8b` eintragen.
+Modell, Ollama-Adresse, Vier-Augen-Grenze und die **UID des eigenen Betriebs** stehen im Knoten **Einstellungen**. Die eigene UID dort eintragen: Daran erkennt die Prüfung, wenn die KI Lieferant und Empfänger verwechselt. **Welches Modell?** Im Testset waren beide gleich gut (27 von 30), das 3B-Modell ohne fälschlich grüne Ampel und doppelt so schnell. Das 8B-Modell hat dafür die echte Brillen-Rechnung mit Messwerten mitten in der Tabelle richtig gelesen, an der das 3B gescheitert ist. Wer viele unübersichtliche Rechnungen hat und 16 GB RAM oder mehr, kann 8B nehmen. Dafür eine Datei `.env` mit der Zeile `KI_MODELL=ministral-3:8b` neben die `docker-compose.yml` legen und `docker compose up -d` ausführen (lädt ca. 6 GB), danach im Knoten **Einstellungen** `ministral-3:8b` eintragen.
 
 Unter Linux muss der Ordner `ausgang/` für den Benutzer im Container (UID 1000) beschreibbar sein: `sudo chown -R 1000:1000 ausgang`.
 
@@ -154,8 +201,9 @@ scripts/
   baue-workflow.js          setzt den Workflow aus src/ zusammen (npm run build)
   beispielrechnungen.py     erzeugt die erfundenen Test-PDFs
   demo-durchlauf.js         spielt eine Rechnung im Browser durch (End-to-End)
-tests/                      34 Tests, laufen ohne n8n (npm test)
-beispielrechnungen/         5 erfundene Rechnungen
+  auswertung.js             spielt alle 30 durch und misst die Trefferquote
+tests/                      47 Tests, laufen ohne n8n (npm test)
+beispielrechnungen/         30 erfundene Rechnungen + Sollwerte
 ```
 
 ## Entwickeln
@@ -164,6 +212,8 @@ beispielrechnungen/         5 erfundene Rechnungen
 npm test            # Prüfregeln, Ausgabe und Workflow-Struktur testen
 npm run build       # Workflow-JSON aus src/ neu bauen
 node scripts/demo-durchlauf.js beispielrechnungen/02_kaffee_summenfehler.pdf Ablehnen
+python3 scripts/beispielrechnungen.py   # Testset neu erzeugen
+node scripts/auswertung.js 3b           # alle 30 durchspielen (Workflow frisch importiert, ca. 30 Min.)
 ```
 
 Die Tests laufen bei jedem Push auf GitHub Actions.
@@ -171,7 +221,6 @@ Die Tests laufen bei jedem Push auf GitHub Actions.
 ## Grenzen und nächste Schritte
 
 * **Nur PDFs mit Text.** Eingescannte Rechnungen brauchen vorher eine Texterkennung (OCR, z. B. Tesseract als weiterer Docker-Dienst) oder ein Modell, das Bilder lesen kann.
-* **Ein Steuersatz pro Rechnung.** Rechnungen mit 10 % und 20 % gemischt werden noch nicht aufgeteilt.
 * **Tempo:** Ohne Grafikkarte braucht das 3B-Modell rund eine Minute pro Rechnung, das 8B-Modell knapp zwei. Mit Grafikkarte oder Apple-Chip sind es Sekunden.
 * **Gedächtnis im Workflow:** Für die Dublettenprüfung merkt sich n8n die freigegebenen Rechnungen. Für den Dauerbetrieb gehört das in eine Datenbank (Postgres läuft als weiterer Docker-Dienst).
 * **Nächste Ausbaustufen:** E-Mail-Postfach als Eingang, Export im Format der Buchhaltungssoftware (z. B. BMD), strukturierte E-Rechnungen (ebInterface, ZUGFeRD) direkt einlesen statt per KI, Freigabe-Link per Mail an eine zweite Person.

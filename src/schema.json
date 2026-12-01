@@ -138,6 +138,41 @@
         "null"
       ],
       "description": "true, wenn auf dem Beleg steht, dass schon bezahlt wurde"
+    },
+    "steuerhinweis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Hinweis zur Steuerbefreiung oder zum Übergang der Steuerschuld, wörtlich"
+    },
+    "ust_aufteilung": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "satz": {
+            "type": "number"
+          },
+          "netto": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ust": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "satz",
+          "netto",
+          "ust"
+        ]
+      }
     }
   },
   "required": [
@@ -157,6 +192,8 @@
     "ust_betrag",
     "brutto_summe",
     "iban",
-    "bezahlt"
+    "bezahlt",
+    "steuerhinweis",
+    "ust_aufteilung"
   ]
 }

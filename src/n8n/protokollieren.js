@@ -22,7 +22,7 @@ const eintrag = {
   brutto: w.brutto,
   faellig_am: w.faellig_am ? datumAT(w.faellig_am) : null,
   iban: r.iban ?? null,
-  befunde: p.ergebnis.befunde.filter((b) => b.stufe !== 'info').map((b) => b.code).join(', '),
+  befunde: p.ergebnis.befunde.map((b) => b.code).join(', '),
   kommentar: $json.Kommentar || '',
   dateiname: p.dateiname,
 };
