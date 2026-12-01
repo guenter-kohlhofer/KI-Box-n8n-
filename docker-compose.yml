@@ -19,6 +19,7 @@ services:
       retries: 10
 
   # Lädt das Modell beim ersten Start herunter (ca. 3 GB, einmalig)
+  # und lädt es gleich in den Speicher, damit die erste Rechnung nicht warten muss
   modell-laden:
     image: ollama/ollama:0.40.19
     depends_on:
@@ -26,7 +27,8 @@ services:
         condition: service_healthy
     environment:
       - OLLAMA_HOST=http://ollama:11434
-    entrypoint: ["ollama", "pull", "${KI_MODELL:-ministral-3:3b}"]
+      - KI_MODELL=${KI_MODELL:-ministral-3:3b}
+    entrypoint: ["/bin/sh", "-c", "ollama pull $$KI_MODELL && ollama run --keepalive 60m $$KI_MODELL ''"]
     restart: "no"
 
   # Spielt den Workflow beim Start ein und schaltet ihn scharf

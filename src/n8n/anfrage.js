@@ -12,6 +12,7 @@ return {
     anfrage: {
       model: $json.modell,
       stream: false,
+      keep_alive: '60m', // Modell bleibt 1 Stunde im Speicher: ab der 2. Rechnung kein Neuladen
       format: SCHEMA,
       options: { temperature: 0 },
       messages: [

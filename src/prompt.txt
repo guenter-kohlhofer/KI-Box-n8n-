@@ -14,3 +14,5 @@ Regeln:
 - menge ist die Zahl aus der Spalte "Menge", nicht eine Zahl aus der Bezeichnung (bei "Karton à 5 Pkg." oder "10 Stk." in der Bezeichnung ist das keine Menge).
 - positionen sind nur Zeilen mit einem Preis in der Spalte Einzelpreis oder Gesamtpreis. Messwerte, Maße, Artikelnummern und Herstellerangaben sind keine Positionen und keine Preise. Lies jede Preiszeile, auch wenn ihre Bezeichnung über mehrere Zeilen geht.
 - leistungsdatum: Steht auf der Rechnung, dass das Lieferdatum dem Rechnungsdatum entspricht, nimm das Rechnungsdatum. Ein Bestelldatum ist kein Leistungsdatum.
+- bezeichnung: nur der kurze Artikelname in einer Zeile, höchstens 60 Zeichen. Keine Messwerte, Sehwerte, Maße oder Werbetexte übernehmen.
+- Adressen in einer Zeile, Teile mit Komma getrennt. Der Name des Empfängers gehört immer in empfaenger_name.

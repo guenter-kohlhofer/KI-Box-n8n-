@@ -202,3 +202,8 @@ test('Positionen mit Bruttopreisen (Privatkunden-Rechnung) sind kein Fehler', ()
   const fehlt = pruefeRechnung({ ...r, positionen: r.positionen.slice(0, 1) }, { heute: HEUTE });
   assert.ok(codes(fehlt).includes('POSITIONEN'));
 });
+
+test('Überfällig-Hinweis zeigt das Datum österreichisch', () => {
+  const e = pruefeRechnung({ ...korrekt(), faellig_am: '20.11.2026' }, { heute: HEUTE });
+  assert.match(e.befunde.find((b) => b.code === 'UEBERFAELLIG').text, /20\.11\.2026/);
+});

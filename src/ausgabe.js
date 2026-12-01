@@ -62,7 +62,7 @@ function baueFreigabeHtml(rechnung, ergebnis, meta = {}) {
     .join('');
 
   const positionen = (Array.isArray(r.positionen) ? r.positionen : [])
-    .map((p) => `<li>${html(p.menge ?? '')} × ${html(p.bezeichnung)}${p.gesamt_netto != null ? ' = ' + html(euro(p.gesamt_netto)) : ''}</li>`)
+    .map((p) => `<li>${html(p.menge ?? 1)} × ${html(p.bezeichnung)}${p.gesamt_netto != null ? ' = ' + html(euro(p.gesamt_netto)) : ''}</li>`)
     .join('');
 
   const befunde = (ergebnis.befunde || [])

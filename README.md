@@ -2,7 +2,7 @@
 
 **Ein n8n-Workflow in Docker: Rechnung hochladen, eine KI auf dem eigenen Rechner liest sie aus, fester Code prüft sie nach österreichischem Umsatzsteuerrecht, ein Mensch gibt frei. Keine Cloud, keine API-Schlüssel.**
 
-![Tests](https://github.com/guenter-kohlhofer/ki-box-rechnungen/actions/workflows/tests.yml/badge.svg)
+![Tests](https://github.com/guenter-kohlhofer/KI-Box-n8n-/actions/workflows/tests.yml/badge.svg)
 
 ![Der Workflow in n8n: Eingang, KI liest lokal, Code prüft, Mensch entscheidet, Ablage](docs/screenshots/workflow.png)
 
@@ -47,11 +47,11 @@ Gemessen mit den fünf erfundenen Beispielrechnungen in [`beispielrechnungen/`](
 
 | Rechnung | Was drin steckt | Ampel | Befund der Prüfung | Zeit bis Freigabeseite |
 |---|---|---|---|---|
-| 01 Bürobedarf, 461,28 € | alles korrekt | 🟢 grün | keine Auffälligkeiten | 52 s |
-| 02 Kaffeerösterei, 268,00 € | Gesamtbetrag um 8,84 € zu hoch | 🔴 rot | „Netto + Steuer ergibt 259,16 €, auf der Rechnung stehen 268,00 €“ | 41 s |
-| 03 IT-Service, 639,00 € | Zahlendreher in der IBAN | 🔴 rot | „IBAN hat eine falsche Prüfsumme. Tippfehler oder Betrugsversuch?“ | 41 s |
-| 04 Papierhandlung, 32,00 € | Kassenbeleg, bar bezahlt | 🟡 gelb | KI-Lesefehler erkannt (Brutto als Netto gelesen), Code rechnet richtig heraus; kein Kalendereintrag, weil bezahlt | 32 s |
-| 05 Systemhaus, 7.920,00 € | über der Vier-Augen-Grenze | 🟡 gelb | „zweite Person sollte freigeben“ | 52 s |
+| 01 Bürobedarf, 461,28 € | alles korrekt | 🟢 grün | keine Auffälligkeiten | 58 s |
+| 02 Kaffeerösterei, 268,00 € | Gesamtbetrag um 8,84 € zu hoch | 🔴 rot | „Netto + Steuer ergibt 259,16 €, auf der Rechnung stehen 268,00 €“ | 52 s |
+| 03 IT-Service, 639,00 € | Zahlendreher in der IBAN | 🔴 rot | „IBAN hat eine falsche Prüfsumme. Tippfehler oder Betrugsversuch?“ | 52 s |
+| 04 Papierhandlung, 32,00 € | Kassenbeleg, bar bezahlt | 🟢 grün | Kleinbetragsrechnung erkannt, Netto und Steuer vom Code aus dem Bruttobetrag gerechnet; kein Kalendereintrag, weil bezahlt | 37 s |
+| 05 Systemhaus, 7.920,00 € | über der Vier-Augen-Grenze | 🟡 gelb | „zweite Person sollte freigeben“ | 58 s |
 | 01 noch einmal | doppelt eingereicht | 🔴 rot | „Rechnung RE-2026-0417 dieses Lieferanten wurde schon erfasst“ | 52 s |
 
 **6 von 6 Fällen richtig eingestuft.** Kein Fehler ist durchgerutscht. Gemessen auf einem Cloud-Rechner mit 4 CPU-Kernen ohne Grafikkarte; die Zeit umfasst Hochladen, PDF lesen, KI und Prüfung. Ergebnis im Ordner `ausgang/`: 6 Zeilen in der Vorerfassung (3 freigegeben, 3 abgelehnt, jeweils mit Kommentar) und 2 Kalendereinträge (der Kassenbeleg war schon bezahlt). Protokoll des Laufs: [`docs/demo-durchlauf.log`](docs/demo-durchlauf.log).
@@ -65,9 +65,16 @@ Das kleine Modell (3 Milliarden Parameter) liest gut, aber nicht fehlerfrei. Zwe
 * Bei „Kopierpapier, Karton à 5 Pkg.“ hat es **5 statt 6** als Menge gelesen. Die Positionssumme stimmte trotzdem, deshalb wäre das ohne eigene Prüfung nicht aufgefallen. Lösung: Der Code rechnet jede Zeile nach (Menge × Einzelpreis = Gesamt) und meldet Abweichungen. Zusätzlich wurde der Prompt präzisiert, danach stimmte die Menge.
 * Beim Kassenbeleg („Gesamtbetrag 32,00 €, enthält 20 % USt“) hat es den Bruttobetrag als Netto gelesen und **eigenmächtig 6,40 € Steuer dazugerechnet**, obwohl der Prompt das verbietet. Lösung: Netto gleich Brutto ist bei Steuer über 0 % unmöglich. Der Code erkennt das, meldet den Lesefehler und rechnet Netto und Steuer selbst aus dem Bruttobetrag heraus.
 
-![Freigabe-Seite des Kassenbelegs: Lesefehler der KI erkannt, Werte vom Code neu berechnet](docs/screenshots/freigabe_04.png)
+![Freigabe-Seite des Kassenbelegs aus einem früheren Lauf: Lesefehler der KI erkannt, Werte vom Code neu berechnet](docs/screenshots/lesefehler_kassenbeleg.png)
 
 Und ein Test mit einer echten Rechnung (eine Brille, Privatkunden-Rechnung mit Messwerten mitten in der Positionstabelle, nicht im Repository): Das 3B-Modell hat die Gläser-Position übersehen und die Pupillendistanz als Preise gelesen. Die Prüfung hat gewarnt, weil die Positionen weder Netto noch Brutto ergaben. Das größere **Ministral 3 8B** hat dieselbe Rechnung richtig gelesen (alle Preise, „per PayPal bezahlt“ erkannt, grüne Ampel), braucht ohne Grafikkarte aber etwa dreimal so lang.
+
+**Tempo mit dem 8B-Modell.** Der erste Test auf einem PC ohne Grafikkarte dauerte 190 Sekunden. Die Messung hat gezeigt, wohin die Zeit geht (Cloud-Rechner, 4 Kerne): Knapp die Hälfte war das **Laden des Modells** in den Arbeitsspeicher, die andere Hälfte das **Schreiben der Antwort**, weil das Modell lange Positionstexte samt Sehwerten Wort für Wort abgeschrieben hat. Der PDF-Text selbst wird ohne KI direkt aus der Datei geholt und kostet fast nichts. Zwei Änderungen:
+
+* Das Modell wird beim Start vorgeladen und bleibt eine Stunde im Speicher (`keep_alive`). Ab der zweiten Rechnung entfällt das Laden ganz.
+* Positionsnamen höchstens 60 Zeichen, Adressen in einer Zeile. Das Schema erzwingt die Länge, die Antwort wurde um ein Viertel kürzer.
+
+Ergebnis bei derselben Rechnung: **295 s → 113 s**, mit denselben gelesenen Werten. Fehlt auf einer Rechnung die Mengenspalte, zeigt die Freigabe-Seite jetzt „1 ×“ statt einer leeren Stelle.
 
 Genau dafür ist die Arbeitsteilung da: **Die KI darf sich irren, der Code fängt es auf, der Mensch sieht es.**
 
@@ -101,12 +108,12 @@ Das ist eine Vorprüfung für den Menschen, keine Steuerberatung. Ob eine UID wi
 Voraussetzung: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, Mac) oder Docker Engine (Linux), etwa 6 GB freier Speicher und 8 GB RAM.
 
 ```bash
-git clone https://github.com/guenter-kohlhofer/ki-box-rechnungen.git
-cd ki-box-rechnungen
+git clone https://github.com/guenter-kohlhofer/KI-Box-n8n-.git
+cd KI-Box-n8n-
 docker compose up -d
 ```
 
-Beim ersten Start lädt Docker n8n, Ollama und das Sprachmodell (zusammen rund 5 GB, einmalig). n8n startet erst, wenn das Modell da ist. Fortschritt ansehen: `docker compose logs -f modell-laden`. Danach:
+Beim ersten Start lädt Docker n8n, Ollama und das Sprachmodell (zusammen rund 5 GB, einmalig). n8n startet erst, wenn das Modell da und in den Speicher geladen ist. Fortschritt ansehen: `docker compose logs -f modell-laden`. Danach:
 
 1. **http://localhost:5678** öffnen und das n8n-Konto anlegen (bleibt auf dem eigenen Rechner).
 2. Der Workflow „KI-Box: Eingangsrechnungen prüfen“ ist schon eingespielt und aktiv.
@@ -117,7 +124,7 @@ Beim ersten Start lädt Docker n8n, Ollama und das Sprachmodell (zusammen rund 5
 4. Nach etwa einer Minute erscheint die Freigabe-Seite. Freigeben oder ablehnen.
 5. Ergebnis im Ordner `ausgang/`: `vorerfassung.csv` (öffnet sich direkt in Excel) und `fristen/*.ics` (Doppelklick legt den Termin im Kalender an).
 
-Modell, Ollama-Adresse und die Vier-Augen-Grenze stehen im Knoten **Einstellungen**. **Empfehlung bei 16 GB RAM oder mehr:** das genauere 8B-Modell. `KI_MODELL=ministral-3:8b docker compose up -d` lädt es (ca. 6 GB), danach im Knoten **Einstellungen** `ministral-3:8b` eintragen.
+Modell, Ollama-Adresse und die Vier-Augen-Grenze stehen im Knoten **Einstellungen**. **Empfehlung bei 16 GB RAM oder mehr:** das genauere 8B-Modell. Dafür eine Datei `.env` mit der Zeile `KI_MODELL=ministral-3:8b` neben die `docker-compose.yml` legen und `docker compose up -d` ausführen (lädt ca. 6 GB), danach im Knoten **Einstellungen** `ministral-3:8b` eintragen.
 
 Unter Linux muss der Ordner `ausgang/` für den Benutzer im Container (UID 1000) beschreibbar sein: `sudo chown -R 1000:1000 ausgang`.
 
@@ -147,7 +154,7 @@ scripts/
   baue-workflow.js          setzt den Workflow aus src/ zusammen (npm run build)
   beispielrechnungen.py     erzeugt die erfundenen Test-PDFs
   demo-durchlauf.js         spielt eine Rechnung im Browser durch (End-to-End)
-tests/                      30 Tests, laufen ohne n8n (npm test)
+tests/                      34 Tests, laufen ohne n8n (npm test)
 beispielrechnungen/         5 erfundene Rechnungen
 ```
 
@@ -165,7 +172,7 @@ Die Tests laufen bei jedem Push auf GitHub Actions.
 
 * **Nur PDFs mit Text.** Eingescannte Rechnungen brauchen vorher eine Texterkennung (OCR, z. B. Tesseract als weiterer Docker-Dienst) oder ein Modell, das Bilder lesen kann.
 * **Ein Steuersatz pro Rechnung.** Rechnungen mit 10 % und 20 % gemischt werden noch nicht aufgeteilt.
-* **Tempo:** Auf einem Rechner ohne Grafikkarte braucht das 3B-Modell rund eine Minute pro Rechnung. Mit Grafikkarte oder Apple-Chip sind es Sekunden.
+* **Tempo:** Ohne Grafikkarte braucht das 3B-Modell rund eine Minute pro Rechnung, das 8B-Modell knapp zwei. Mit Grafikkarte oder Apple-Chip sind es Sekunden.
 * **Gedächtnis im Workflow:** Für die Dublettenprüfung merkt sich n8n die freigegebenen Rechnungen. Für den Dauerbetrieb gehört das in eine Datenbank (Postgres läuft als weiterer Docker-Dienst).
 * **Nächste Ausbaustufen:** E-Mail-Postfach als Eingang, Export im Format der Buchhaltungssoftware (z. B. BMD), strukturierte E-Rechnungen (ebInterface, ZUGFeRD) direkt einlesen statt per KI, Freigabe-Link per Mail an eine zweite Person.
 

@@ -233,10 +233,10 @@ function pruefeRechnung(rechnung, optionen = {}) {
   const rd = datum(r.rechnungsdatum);
   const fd = datum(r.faellig_am);
   if (!leer(r.rechnungsdatum) && !rd) warnung('DATUM_LESBAR', `Rechnungsdatum "${r.rechnungsdatum}" ist nicht lesbar.`);
-  if (rd && tageZwischen(heute, rd) > 0) fehler('DATUM_ZUKUNFT', `Rechnungsdatum ${rd} liegt in der Zukunft.`);
-  if (rd && tageZwischen(rd, heute) > 365) warnung('DATUM_ALT', `Rechnung ist älter als ein Jahr (${rd}).`);
+  if (rd && tageZwischen(heute, rd) > 0) fehler('DATUM_ZUKUNFT', `Rechnungsdatum ${rd.split('-').reverse().join('.')} liegt in der Zukunft.`);
+  if (rd && tageZwischen(rd, heute) > 365) warnung('DATUM_ALT', `Rechnung ist älter als ein Jahr (${rd.split('-').reverse().join('.')}).`);
   if (fd && rd && tageZwischen(rd, fd) < 0) fehler('FAELLIG_VOR_RECHNUNG', 'Fälligkeit liegt vor dem Rechnungsdatum.');
-  if (fd && tageZwischen(heute, fd) < 0) warnung('UEBERFAELLIG', `Zahlung war schon am ${fd} fällig.`);
+  if (fd && tageZwischen(heute, fd) < 0) warnung('UEBERFAELLIG', `Zahlung war schon am ${fd.split('-').reverse().join('.')} fällig.`);
   if (!fd && !bezahlt) info('FAELLIG_FEHLT', 'Kein Fälligkeitsdatum erkannt, es gilt die Standardfrist (14 Tage).');
 
   // 6. Doppelt erfasst?

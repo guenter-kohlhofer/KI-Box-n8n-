@@ -35,3 +35,9 @@ test('Kalendereintrag ist ganztägig, mit Erinnerung und gefalteten Zeilen', () 
   assert.match(ics, /DTSTAMP:20261127T100000Z/);
   for (const zeile of ics.split('\r\n')) assert.ok(Buffer.byteLength(zeile) <= 75, zeile);
 });
+
+test('Position ohne Mengenangabe wird als 1 × angezeigt', () => {
+  const r = { positionen: [{ bezeichnung: 'Gleitsichtgläser', menge: null, einzelpreis_netto: 279.85, gesamt_netto: 279.85 }] };
+  const h = baueFreigabeHtml(r, { ampel: 'gruen', befunde: [], werte: {} }, {});
+  assert.match(h, /<li>1 × Gleitsichtgläser = 279,85/);
+});
