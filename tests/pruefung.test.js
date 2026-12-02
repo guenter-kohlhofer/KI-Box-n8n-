@@ -207,3 +207,96 @@ test('Überfällig-Hinweis zeigt das Datum österreichisch', () => {
   const e = pruefeRechnung({ ...korrekt(), faellig_am: '20.11.2026' }, { heute: HEUTE });
   assert.match(e.befunde.find((b) => b.code === 'UEBERFAELLIG').text, /20\.11\.2026/);
 });
+
+test('Reverse Charge mit Hinweis: gelb mit eigenem Befund statt UST_NULL', () => {
+  const e = pruefeRechnung({ ...korrekt(), ust_satz: 0, ust_betrag: 0, brutto_summe: 384.4,
+    steuerhinweis: 'Übergang der Steuerschuld auf den Leistungsempfänger gem. § 19 Abs. 1a UStG' }, { heute: HEUTE });
+  assert.ok(codes(e).includes('REVERSE_CHARGE'));
+  assert.ok(!codes(e).includes('UST_NULL'));
+  assert.equal(e.ampel, 'gelb');
+});
+
+test('Kleinunternehmer braucht keine UID und ist grün', () => {
+  const e = pruefeRechnung({ ...korrekt(), lieferant_uid: null, ust_satz: 0, ust_betrag: 0, brutto_summe: 384.4,
+    steuerhinweis: 'Umsatzsteuerbefreit – Kleinunternehmer gem. § 6 Abs. 1 Z 27 UStG' }, { heute: HEUTE });
+  assert.ok(codes(e).includes('KLEINUNTERNEHMER'));
+  assert.ok(!codes(e).includes('PFLICHT_UID'));
+  assert.equal(e.ampel, 'gruen', JSON.stringify(e.befunde));
+});
+
+test('Null Prozent ohne Begründung bleibt eine Warnung', () => {
+  const e = pruefeRechnung({ ...korrekt(), ust_satz: 0, ust_betrag: 0, brutto_summe: 384.4 }, { heute: HEUTE });
+  assert.ok(codes(e).includes('UST_NULL'));
+});
+
+test('Gutschrift: negativer Betrag, keine Frist, kein Kleinbetrag', () => {
+  const e = pruefeRechnung({ ...korrekt(), iban: null, faellig_am: null, netto_summe: -100, ust_betrag: -20, brutto_summe: -120,
+    positionen: [{ bezeichnung: 'Retour Toner', menge: 1, einzelpreis_netto: -100, gesamt_netto: -100 }] }, { heute: HEUTE });
+  assert.ok(codes(e).includes('GUTSCHRIFT'));
+  assert.ok(!codes(e).includes('KLEINBETRAG'));
+  assert.ok(!codes(e).includes('IBAN_FEHLT'));
+  assert.equal(e.werte.faellig_am, null);
+  assert.equal(e.ampel, 'gelb', JSON.stringify(e.befunde));
+});
+
+test('PDF ohne Text (Scan) wird rot', () => {
+  const e = pruefeRechnung(korrekt(), { heute: HEUTE, textLaenge: 3 });
+  assert.ok(codes(e).includes('KEIN_TEXT'));
+  assert.equal(e.ampel, 'rot');
+  assert.ok(!codes(pruefeRechnung(korrekt(), { heute: HEUTE, textLaenge: 900 })).includes('KEIN_TEXT'));
+});
+
+test('Empfänger-UID als Lieferanten-UID gelesen: rot', () => {
+  const e = pruefeRechnung({ ...korrekt(), lieferant_uid: 'ATU98765434' }, { heute: HEUTE });
+  assert.ok(codes(e).includes('UID_VERWECHSELT'));
+  assert.equal(e.ampel, 'rot');
+});
+
+test('Gutschrift mit vergessenem Minus beim Gesamtbetrag wird korrigiert', () => {
+  const e = pruefeRechnung({ ...korrekt(), iban: null, faellig_am: null, netto_summe: -146, ust_betrag: -29.2, brutto_summe: 175.2,
+    positionen: [{ bezeichnung: 'Retour', menge: 1, einzelpreis_netto: -146, gesamt_netto: -146 }] }, { heute: HEUTE });
+  assert.ok(codes(e).includes('VORZEICHEN'));
+  assert.ok(codes(e).includes('GUTSCHRIFT'));
+  assert.ok(!codes(e).includes('SUMME'));
+  assert.equal(e.werte.brutto, -175.2);
+});
+
+test('Gemischte Steuersätze werden je Satz nachgerechnet', () => {
+  const r = { ...korrekt(), netto_summe: 640.5, ust_satz: 20, ust_betrag: 82.5, brutto_summe: 723,
+    ust_aufteilung: [{ satz: 10, netto: 470, ust: 47 }, { satz: 20, netto: 170.5, ust: 34.1 }],
+    positionen: [{ bezeichnung: 'Kaffee', menge: 1, einzelpreis_netto: 470, gesamt_netto: 470 }, { bezeichnung: 'Spülmittel', menge: 1, einzelpreis_netto: 170.5, gesamt_netto: 170.5 }] };
+  const gut = pruefeRechnung({ ...r, ust_betrag: 81.1, brutto_summe: 721.6 }, { heute: HEUTE });
+  assert.equal(gut.ampel, 'gruen', JSON.stringify(gut.befunde));
+  const falsch = pruefeRechnung({ ...r, ust_aufteilung: [{ satz: 10, netto: 470, ust: 48.4 }, { satz: 20, netto: 170.5, ust: 34.1 }] }, { heute: HEUTE });
+  assert.ok(codes(falsch).includes('UST_BETRAG'));
+});
+
+test('Eigene UID als Lieferanten-UID erkannt, auch ohne Empfänger-UID', () => {
+  const e = pruefeRechnung({ ...korrekt(), lieferant_uid: 'ATU98765434', empfaenger_uid: null }, { heute: HEUTE, eigeneUid: 'ATU 98765434' });
+  assert.ok(codes(e).includes('UID_VERWECHSELT'));
+});
+
+test('Reverse Charge ohne gelesenen Steuersatz gilt als 0 %', () => {
+  const e = pruefeRechnung({ ...korrekt(), ust_satz: null, ust_betrag: 0, brutto_summe: 384.4,
+    steuerhinweis: 'Steuerschuldnerschaft des Leistungsempfängers (Reverse Charge)' }, { heute: HEUTE });
+  assert.ok(!codes(e).includes('PFLICHT_UST_SATZ'));
+  assert.ok(codes(e).includes('REVERSE_CHARGE'));
+});
+
+test('Empfänger gleich Lieferant gilt als fehlender Empfänger', () => {
+  const e = pruefeRechnung({ ...korrekt(), empfaenger_name: 'Muster Bürobedarf GmbH' }, { heute: HEUTE });
+  assert.ok(codes(e).includes('PFLICHT_EMPFAENGER'));
+});
+
+test('Kassenbeleg: Netto 0 und Steuer 0 heißt "nicht angegeben"', () => {
+  const e = pruefeRechnung({ lieferant_name: 'Papierhandlung', lieferant_adresse: 'Sackstraße 3, 8010 Graz', leistungsdatum: '20.11.2026',
+    rechnungsdatum: '20.11.2026', bezahlt: true, positionen: [{ bezeichnung: 'Stift', menge: 1, einzelpreis_netto: 32, gesamt_netto: 32 }],
+    ust_satz: 20, netto_summe: 0, ust_betrag: 0, brutto_summe: 32 }, { heute: HEUTE });
+  assert.ok(!codes(e).includes('SUMME'));
+  assert.equal(e.werte.netto, 26.67);
+});
+
+test('Steuersatz mit Rundungsrest (10.000000000000009) gilt als 10 %', () => {
+  const e = pruefeRechnung({ ...korrekt(), ust_satz: 20.000000000000004 }, { heute: HEUTE });
+  assert.ok(!codes(e).includes('UST_SATZ'));
+});

@@ -7,7 +7,9 @@ let kiFehler = null;
 try {
   rechnung = JSON.parse($json.message.content);
 } catch (e) {
-  kiFehler = 'Die Antwort der KI war kein gültiges JSON. Rechnung bitte händisch erfassen.';
+  kiFehler = $json.error
+    ? 'Das Sprachmodell hat keine Antwort geliefert (auch nicht beim zweiten Versuch). Rechnung bitte händisch erfassen.'
+    : 'Die Antwort der KI war kein gültiges JSON. Rechnung bitte händisch erfassen.';
 }
 
 // Gedächtnis des Workflows: welche Rechnungen wurden schon freigegeben?
@@ -19,6 +21,8 @@ const ergebnis = pruefeRechnung(rechnung, {
   bekannte,
   heute,
   freigabegrenze: Number(einstellungen.freigabegrenze),
+  textLaenge: String(einstellungen.text || '').trim().length,
+  eigeneUid: einstellungen.eigene_uid,
 });
 if (kiFehler) {
   ergebnis.befunde.unshift({ stufe: 'fehler', code: 'KI_ANTWORT', text: kiFehler });

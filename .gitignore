@@ -4,3 +4,4 @@ ausgang/*
 ausgang/fristen/*
 !ausgang/fristen/.gitkeep
 .env
+docs/auswertung/

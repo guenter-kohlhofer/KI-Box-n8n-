@@ -47,7 +47,9 @@ function baueFreigabeHtml(rechnung, ergebnis, meta = {}) {
     ['Rechnungsdatum', w.rechnungsdatum ? datumAT(w.rechnungsdatum) : r.rechnungsdatum],
     ['Leistung', r.leistungsdatum],
     ['Netto', euro(w.netto)],
-    ['USt', w.satz !== null && w.satz !== undefined ? `${w.satz} % = ${euro(w.ust)}` : '–'],
+    ['USt', Array.isArray(r.ust_aufteilung) && r.ust_aufteilung.length > 1
+      ? r.ust_aufteilung.map((t) => `${t.satz} % = ${euro(t.ust)}`).join(' + ') + ` = ${euro(w.ust)}`
+      : w.satz !== null && w.satz !== undefined ? `${w.satz} % = ${euro(w.ust)}` : '–'],
     ['Brutto', euro(w.brutto)],
     ['Fällig am', w.bezahlt ? 'schon bezahlt' : w.faellig_am ? datumAT(w.faellig_am) + (w.faellig_geschaetzt ? ' (geschätzt, 14 Tage)' : '') : '–'],
     ['IBAN', r.iban],

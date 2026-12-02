@@ -1,0 +1,37 @@
+{
+  "zusammenfassung": {
+    "lauf": "8b-nachlauf",
+    "datum": "2026-12-01",
+    "rechnungen": 1,
+    "richtig_eingestuft": 1,
+    "felder_richtig": 4,
+    "felder_gesamt": 4,
+    "sekunden_median": 122,
+    "falsch_gruen": []
+  },
+  "ergebnisse": [
+    {
+      "datei": "16_empfaenger_fehlt.pdf",
+      "thema": "Über 400 €, aber kein Empfänger",
+      "soll": "rot",
+      "ist": "rot",
+      "soll_befunde": [
+        "PFLICHT_EMPFAENGER"
+      ],
+      "ist_befunde": [
+        "PFLICHT_EMPFAENGER"
+      ],
+      "fehlend": [],
+      "ok": true,
+      "sekunden": 122,
+      "felder": {
+        "rechnungsnummer": true,
+        "lieferant_uid": true,
+        "brutto": true,
+        "iban": true
+      },
+      "felder_ok": 4,
+      "felder_gesamt": 4
+    }
+  ]
+}

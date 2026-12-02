@@ -36,6 +36,7 @@ const EINSTELLUNGEN = {
   ollama_url: 'http://ollama:11434',
   modell: 'ministral-3:3b',
   freigabegrenze: 5000,
+  eigene_uid: 'ATU98765434', // UID des eigenen Betriebs (hier die erfundene Kanzlei aus den Beispielrechnungen)
 };
 
 let zaehler = 0;
@@ -92,6 +93,7 @@ const knoten = [
           { id: id(), name: 'ollama_url', value: EINSTELLUNGEN.ollama_url, type: 'string' },
           { id: id(), name: 'modell', value: EINSTELLUNGEN.modell, type: 'string' },
           { id: id(), name: 'freigabegrenze', value: EINSTELLUNGEN.freigabegrenze, type: 'number' },
+          { id: id(), name: 'eigene_uid', value: EINSTELLUNGEN.eigene_uid, type: 'string' },
         ],
       },
       options: {},
@@ -126,6 +128,12 @@ const knoten = [
     type: 'n8n-nodes-base.httpRequest',
     typeVersion: 4.2,
     position: [940, Y],
+    // Stürzt das Modell ab, noch einmal versuchen. Klappt es wieder nicht,
+    // geht es trotzdem weiter: "Prüfen" zeigt dann Rot und "händisch erfassen".
+    retryOnFail: true,
+    maxTries: 2,
+    waitBetweenTries: 5000,
+    onError: 'continueRegularOutput',
   },
   {
     parameters: { mode: 'runOnceForEachItem', jsCode: pruefenCode },

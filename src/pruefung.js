@@ -66,6 +66,10 @@ function runde(n) {
   return Math.round(n * 100) / 100;
 }
 
+function norm(wert) {
+  return String(wert ?? '').replace(/\s/g, '').toUpperCase();
+}
+
 function leer(wert) {
   return wert === null || wert === undefined || String(wert).trim() === '';
 }
@@ -123,10 +127,27 @@ function pruefeRechnung(rechnung, optionen = {}) {
 
   let netto = betrag(r.netto_summe);
   let ust = betrag(r.ust_betrag);
-  const brutto = betrag(r.brutto_summe);
-  const satz = betrag(r.ust_satz);
+  let brutto = betrag(r.brutto_summe);
+  // Gutschrift: Netto und Steuer negativ, Gesamtbetrag ohne Minus gelesen? Dann fehlt nur das Vorzeichen.
+  if (netto !== null && ust !== null && brutto !== null && netto < 0 && ust <= 0 && brutto > 0
+      && Math.abs(runde(netto + ust) + brutto) <= TOLERANZ) {
+    warnung('VORZEICHEN', `Gesamtbetrag ohne Minus gelesen, Netto und Steuer sind negativ. Gerechnet wird mit ${eur(-brutto)}.`);
+    brutto = -brutto;
+  }
+  let satz = betrag(r.ust_satz);
+  if (satz !== null) satz = runde(satz); // 10.000000000000009 -> 10
   const positionen = Array.isArray(r.positionen) ? r.positionen : [];
-  const kleinbetrag = brutto !== null && brutto <= KLEINBETRAG_GRENZE;
+  const kleinbetrag = brutto !== null && brutto >= 0 && brutto <= KLEINBETRAG_GRENZE;
+  const gutschrift = brutto !== null && brutto < 0;
+  const hinweis = String(r.steuerhinweis || '');
+  const kleinunternehmer = /kleinunternehmer|§\s*6\s*Abs\.?\s*1\s*Z\.?\s*27/i.test(hinweis);
+  const reverseCharge = /reverse.?charge|steuerschuld|§\s*19\s*Abs/i.test(hinweis);
+  if (satz === null && (reverseCharge || kleinunternehmer)) satz = 0; // Steuerhinweis erklärt den fehlenden Satz
+
+  // 0. Hatte das PDF überhaupt Text? (eingescannte Rechnungen haben keinen)
+  if (optionen.textLaenge !== undefined && optionen.textLaenge < 50) {
+    fehler('KEIN_TEXT', 'Das PDF enthält keinen lesbaren Text (vermutlich eingescannt). Die KI hatte nichts zu lesen: bitte händisch erfassen.');
+  }
 
   // 1. Pflichtangaben nach § 11 UStG
   if (leer(r.lieferant_name)) fehler('PFLICHT_LIEFERANT', 'Name des Lieferanten fehlt.');
@@ -144,10 +165,11 @@ function pruefeRechnung(rechnung, optionen = {}) {
     if (leer(r.rechnungsdatum)) fehler('PFLICHT_RECHNUNGSDATUM', 'Ausstellungsdatum fehlt.');
     if (leer(r.rechnungsnummer)) fehler('PFLICHT_NUMMER', 'Fortlaufende Rechnungsnummer fehlt.');
     if (leer(r.empfaenger_name)) fehler('PFLICHT_EMPFAENGER', 'Name des Empfängers fehlt.');
+    else if (norm(r.empfaenger_name) === norm(r.lieferant_name)) fehler('PFLICHT_EMPFAENGER', 'Als Empfänger steht der Lieferant selbst da: Der Empfänger fehlt vermutlich auf der Rechnung.');
     if (leer(r.empfaenger_adresse)) fehler('PFLICHT_EMPFAENGER_ADRESSE', 'Anschrift des Empfängers fehlt.');
     if (netto === null) fehler('PFLICHT_NETTO', 'Nettobetrag fehlt.');
     if (ust === null) fehler('PFLICHT_UST_BETRAG', 'Steuerbetrag fehlt.');
-    if (leer(r.lieferant_uid)) fehler('PFLICHT_UID', 'UID-Nummer des Lieferanten fehlt.');
+    if (leer(r.lieferant_uid) && !kleinunternehmer) fehler('PFLICHT_UID', 'UID-Nummer des Lieferanten fehlt.');
   }
   if (brutto !== null && brutto > UID_EMPFAENGER_GRENZE && leer(r.empfaenger_uid)) {
     fehler('PFLICHT_UID_EMPFAENGER', `Über ${eur(UID_EMPFAENGER_GRENZE)} brutto muss auch die UID des Empfängers draufstehen.`);
@@ -164,7 +186,8 @@ function pruefeRechnung(rechnung, optionen = {}) {
     if (nettoIstBrutto) {
       warnung('NETTO_GLEICH_BRUTTO', `Die KI hat den Bruttobetrag als Netto gelesen. Herausgerechnet aus ${eur(brutto)}: netto ${eur(nettoBer)}, USt ${eur(ustBer)}.`);
     }
-    if (nettoIstBrutto || (netto === null && ust === null)) {
+    const nullUndNull = netto === 0 && ust === 0 && brutto > 0 && satz > 0; // "nicht angegeben" als 0 gelesen
+    if (nettoIstBrutto || nullUndNull || (netto === null && ust === null)) {
       netto = nettoBer;
       ust = ustBer;
     }
@@ -177,7 +200,28 @@ function pruefeRechnung(rechnung, optionen = {}) {
       fehler('SUMME', `Netto + Steuer ergibt ${eur(runde(netto + ust))}, auf der Rechnung stehen ${eur(brutto)} (Differenz ${eur(diff)}).`);
     }
   }
-  if (netto !== null && ust !== null && satz !== null) {
+  const aufteilung = (Array.isArray(r.ust_aufteilung) ? r.ust_aufteilung : [])
+    .map((a) => ({ satz: betrag(a.satz) === null ? null : runde(betrag(a.satz)), netto: betrag(a.netto), ust: betrag(a.ust) }))
+    .filter((a) => a.satz !== null);
+  const gemischt = new Set(aufteilung.map((a) => a.satz)).size > 1;
+  if (gemischt) {
+    // Mehrere Steuersätze: jede Zeile einzeln nachrechnen, dann die Summen
+    for (const a of aufteilung) {
+      if (a.netto === null || a.ust === null) continue;
+      const soll = runde((a.netto * a.satz) / 100);
+      if (Math.abs(soll - a.ust) > TOLERANZ) {
+        fehler('UST_BETRAG', `${a.satz} % von ${eur(a.netto)} sind ${eur(soll)}, ausgewiesen sind ${eur(a.ust)}.`);
+      }
+    }
+    const summeUst = runde(aufteilung.reduce((s, a) => s + (a.ust ?? 0), 0));
+    const summeNetto = runde(aufteilung.reduce((s, a) => s + (a.netto ?? 0), 0));
+    if (ust !== null && Math.abs(summeUst - ust) > TOLERANZ) {
+      fehler('UST_BETRAG', `Die Steuer je Satz ergibt zusammen ${eur(summeUst)}, als Summe stehen ${eur(ust)} da.`);
+    }
+    if (netto !== null && Math.abs(summeNetto - netto) > TOLERANZ) {
+      warnung('UST_AUFTEILUNG', `Die Nettobeträge je Steuersatz ergeben ${eur(summeNetto)}, die Nettosumme ist ${eur(netto)}.`);
+    }
+  } else if (netto !== null && ust !== null && satz !== null) {
     const soll = runde((netto * satz) / 100);
     if (Math.abs(soll - ust) > TOLERANZ) {
       fehler('UST_BETRAG', `${satz} % von ${eur(netto)} sind ${eur(soll)}, ausgewiesen sind ${eur(ust)}.`);
@@ -203,16 +247,29 @@ function pruefeRechnung(rechnung, optionen = {}) {
   }
 
   // 3. Steuersatz
-  if (satz !== null && !UST_SAETZE_AT.includes(satz)) {
+  for (const a of gemischt ? aufteilung : []) {
+    if (!UST_SAETZE_AT.includes(a.satz)) warnung('UST_SATZ', `Steuersatz ${a.satz} % gibt es in Österreich nicht.`);
+  }
+  if (!gemischt && satz !== null && !UST_SAETZE_AT.includes(satz)) {
     warnung('UST_SATZ', `Steuersatz ${satz} % gibt es in Österreich nicht (20, 13, 10 oder 0 %). Ausländische Rechnung?`);
   }
-  if (satz === 0) {
-    warnung('UST_NULL', 'Rechnung ohne Umsatzsteuer: Grund prüfen (Kleinunternehmer, Reverse Charge, steuerfrei).');
+  if (satz === 0 && reverseCharge) {
+    warnung('REVERSE_CHARGE', 'Übergang der Steuerschuld (Reverse Charge): Die Umsatzsteuer meldet Ihr Betrieb selbst. An die Buchhaltung weitergeben.');
+  } else if (satz === 0 && kleinunternehmer) {
+    info('KLEINUNTERNEHMER', 'Lieferant ist Kleinunternehmer: keine Umsatzsteuer, keine UID nötig.');
+  } else if (satz === 0) {
+    warnung('UST_NULL', 'Rechnung ohne Umsatzsteuer und ohne Begründung: Grund prüfen (Kleinunternehmer, Reverse Charge, steuerfrei).');
+  }
+  if (gutschrift) {
+    warnung('GUTSCHRIFT', `Gutschrift über ${eur(brutto)}: nicht überweisen, mit offenen Rechnungen verrechnen.`);
   }
 
   // 4. UID und IBAN
   if (!leer(r.lieferant_uid) && !uidGueltig(r.lieferant_uid)) {
     fehler('UID_UNGUELTIG', `UID-Nummer ${r.lieferant_uid} ist nicht gültig geschrieben (Prüfziffer oder Format falsch).`);
+  }
+  if (!leer(r.lieferant_uid) && [r.empfaenger_uid, optionen.eigeneUid].some((u) => !leer(u) && norm(u) === norm(r.lieferant_uid))) {
+    fehler('UID_VERWECHSELT', 'Als UID des Lieferanten steht Ihre eigene UID. Die KI hat Lieferant und Empfänger vermutlich verwechselt: bitte auf dem PDF nachsehen.');
   }
   if (!leer(r.empfaenger_uid) && !uidGueltig(r.empfaenger_uid)) {
     warnung('UID_EMPFAENGER_UNGUELTIG', `Empfänger-UID ${r.empfaenger_uid} ist nicht gültig geschrieben.`);
@@ -220,7 +277,7 @@ function pruefeRechnung(rechnung, optionen = {}) {
   const bezahlt = r.bezahlt === true;
   if (bezahlt) {
     info('BEZAHLT', 'Laut Beleg schon bezahlt: keine Überweisung, keine Zahlungsfrist.');
-  } else if (leer(r.iban)) {
+  } else if (leer(r.iban) && !gutschrift) {
     warnung('IBAN_FEHLT', 'Keine IBAN gefunden, Zahlungsweg klären.');
   }
   if (leer(r.iban)) {
@@ -237,7 +294,7 @@ function pruefeRechnung(rechnung, optionen = {}) {
   if (rd && tageZwischen(rd, heute) > 365) warnung('DATUM_ALT', `Rechnung ist älter als ein Jahr (${rd.split('-').reverse().join('.')}).`);
   if (fd && rd && tageZwischen(rd, fd) < 0) fehler('FAELLIG_VOR_RECHNUNG', 'Fälligkeit liegt vor dem Rechnungsdatum.');
   if (fd && tageZwischen(heute, fd) < 0) warnung('UEBERFAELLIG', `Zahlung war schon am ${fd.split('-').reverse().join('.')} fällig.`);
-  if (!fd && !bezahlt) info('FAELLIG_FEHLT', 'Kein Fälligkeitsdatum erkannt, es gilt die Standardfrist (14 Tage).');
+  if (!fd && !bezahlt && !gutschrift) info('FAELLIG_FEHLT', 'Kein Fälligkeitsdatum erkannt, es gilt die Standardfrist (14 Tage).');
 
   // 6. Doppelt erfasst?
   if (!leer(r.rechnungsnummer)) {
@@ -268,8 +325,8 @@ function pruefeRechnung(rechnung, optionen = {}) {
     werte: {
       netto, ust, brutto, satz,
       rechnungsdatum: rd,
-      faellig_am: bezahlt ? null : fd || (rd ? new Date(Date.parse(rd) + 14 * 86400000).toISOString().slice(0, 10) : null),
-      faellig_geschaetzt: !bezahlt && !fd,
+      faellig_am: bezahlt || gutschrift ? null : fd || (rd ? new Date(Date.parse(rd) + 14 * 86400000).toISOString().slice(0, 10) : null),
+      faellig_geschaetzt: !bezahlt && !gutschrift && !fd,
       bezahlt,
     },
   };
